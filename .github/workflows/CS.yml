@@ -1,0 +1,38 @@
+name: CS (Code Style)
+
+on:
+  workflow_call:
+    inputs:
+      php-version:
+        type: string
+        required: false
+        default: '8.3'
+      composer-validate:
+        type: boolean
+        required: false
+        default: true
+      php-cs-fixer-args:
+        type: string
+        required: false
+        default: '--diff --dry-run'
+
+jobs:
+  cs:
+    name: "Code Style (PHP ${{ inputs.php-version }})"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ inputs.php-version }}
+          coverage: none
+          tools: composer
+      - uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache
+          key: composer-${{ runner.os }}-${{ hashFiles('**/composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+      - run: composer validate --strict
+        if: inputs.composer-validate == true
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: vendor/bin/php-cs-fixer fix ${{ inputs.php-cs-fixer-args }}

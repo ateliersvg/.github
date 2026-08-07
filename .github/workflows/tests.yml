@@ -1,0 +1,37 @@
+name: Tests (PHPUnit)
+
+on:
+  workflow_call:
+    inputs:
+      php-version:
+        type: string
+        required: false
+        default: '8.3'
+      php-extensions:
+        type: string
+        required: false
+        default: ''
+      phpunit-args:
+        type: string
+        required: false
+        default: '--colors=never'
+
+jobs:
+  tests:
+    name: "Tests (PHP ${{ inputs.php-version }})"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ inputs.php-version }}
+          coverage: none
+          extensions: ${{ inputs.php-extensions }}
+          tools: composer
+      - uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache
+          key: composer-${{ runner.os }}-${{ hashFiles('**/composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: vendor/bin/phpunit ${{ inputs.phpunit-args }}
