@@ -11,6 +11,11 @@ on:
         type: string
         required: false
         default: ''
+      dependencies:
+        description: "'high' resolves the newest versions composer.json allows, 'low' the oldest."
+        type: string
+        required: false
+        default: 'high'
       phpunit-args:
         type: string
         required: false
@@ -18,7 +23,7 @@ on:
 
 jobs:
   tests:
-    name: "Tests (PHP ${{ inputs.php-version }})"
+    name: "Tests (PHP ${{ inputs.php-version }} ${{ inputs.dependencies }})"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -28,10 +33,8 @@ jobs:
           coverage: none
           extensions: ${{ inputs.php-extensions }}
           tools: composer
-      - uses: actions/cache@v6
+      - uses: ramsey/composer-install@v4
         with:
-          path: ~/.composer/cache
-          key: composer-${{ runner.os }}-${{ hashFiles('**/composer.lock') }}
-          restore-keys: composer-${{ runner.os }}-
-      - run: composer install --no-interaction --prefer-dist --no-progress
+          dependency-versions: ${{ inputs.dependencies == 'low' && 'lowest' || 'highest' }}
+          composer-options: --prefer-dist
       - run: vendor/bin/phpunit ${{ inputs.phpunit-args }}
